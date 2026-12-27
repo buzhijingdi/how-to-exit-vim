@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How to Exit Vim: The Game — 你能活着退出 Vim 吗？</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="crt-overlay" id="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Top HUD Bar -->
+  <header class="hud-bar">
+    <div class="hud-left">
+      <span class="brand-badge">VIM ESCAPE</span>
+      <span class="level-indicator" id="level-indicator">LVL 01 / 10</span>
+      <div class="level-dots" id="level-dots" title="点击可切换关卡"></div>
+    </div>
+
+    <div class="hud-center">
+      <div class="stat-pill">
+        <span class="stat-label" data-i18n="timeLabel">耗时</span>
+        <span class="stat-value" id="timer-display">00:00</span>
+      </div>
+      <div class="stat-pill">
+        <span class="stat-label" data-i18n="attemptsLabel">尝试退出</span>
+        <span class="stat-value" id="attempts-display">0</span>
+      </div>
+    </div>
+
+    <div class="hud-right">
+      <button class="hud-btn" id="btn-hint" title="获取提示">
+        💡 <span data-i18n="hintBtn">提示</span>
+      </button>
+      <button class="hud-btn" id="btn-sound" title="开关音效">🔊</button>
+      <button class="hud-btn" id="btn-crt" title="切换 CRT 扫描线">📺</button>
+      <button class="hud-btn" id="btn-lang" title="切换中英文">EN</button>
+    </div>
+  </header>
+
+  <!-- Mission Briefing Banner -->
+  <section class="mission-banner" id="mission-banner">
+    <div class="mission-title-row">
+      <span class="mission-tag" id="mission-tag">LEVEL 1</span>
+      <h1 class="mission-title" id="mission-title">新手村：经典的开始</h1>
+    </div>
+    <p class="mission-desc" id="mission-desc"></p>
+    <div class="hint-box hidden" id="hint-box"></div>
+  </section>
+
+  <!-- Main Stage -->
+  <main class="stage" id="stage">
+    <!-- Terminal Wrapper (collapses on CRT power off!) -->
+    <div class="terminal-shell" id="terminal-shell">
+      <!-- Title Bar -->
+      <div class="terminal-titlebar" id="terminal-titlebar">
+        <div class="traffic-lights">
+          <button class="light red" id="btn-win-close" title="Close"></button>
+          <button class="light yellow" id="btn-win-min" title="Minimize"></button>
+          <button class="light green" id="btn-win-max" title="Maximize"></button>
+        </div>
+        <div class="terminal-title" id="terminal-title">vim .env — zsh — 80×24</div>
+        <div class="titlebar-right">
+          <span class="pid-badge" id="pid-badge">PID: 1337</span>
+        </div>
+      </div>
+
+      <!-- Nested Frame Container (used in Level 6 Vimception) -->
+      <div class="vim-viewport" id="vim-viewport">
+        <!-- Interactive Editor Area -->
+        <div class="vim-editor" id="vim-editor" tabindex="0">
+          <div class="vim-buffer" id="vim-buffer"></div>
+        </div>
+
+        <!-- Vim Status Line -->
+        <div class="vim-statusline" id="vim-statusline">
+          <div class="status-left">
+            <span class="mode-badge" id="mode-badge">-- INSERT --</span>
+            <span class="file-name" id="status-filename">.env [+]</span>
+          </div>
+          <div class="status-right">
+            <span id="status-encoding">utf-8</span>
+            <span id="status-pos">1,1</span>
+            <span id="status-percent">All</span>
+          </div>
+        </div>
+
+        <!-- Vim Command / Message Line -->
+        <div class="vim-cmdline" id="vim-cmdline">
+          <span class="cmdline-prefix" id="cmdline-prefix"></span>
+          <span class="cmdline-text" id="cmdline-text"></span>
+          <span class="cmdline-cursor hidden" id="cmdline-cursor"></span>
+          <span class="cmdline-msg" id="cmdline-msg"></span>
+        </div>
+
+        <!-- Level 3: Dodging Exit Confirmation Modal -->
+        <div class="in-term-overlay hidden" id="dodge-overlay">
+          <div class="guilt-modal">
+            <div class="guilt-header" id="guilt-header">⚠️ VIM 情感确认系统</div>
+            <p class="guilt-text" id="guilt-text"></p>
+            <div class="guilt-stamina hidden" id="guilt-stamina"></div>
+            <div class="guilt-actions" id="guilt-actions">
+              <button class="term-btn primary" id="btn-stay">❤️ 留下继续写代码</button>
+              <button class="term-btn danger" id="btn-confirm-exit">狠心退出</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level 8: Popup Storm Layer -->
+        <div class="popup-storm-layer hidden" id="popup-storm-layer">
+          <button class="hidden-force-quit" id="btn-force-quit">
+            🔥 <span id="force-quit-label">强制终止 VIM 进程 (SIGKILL)</span>
+          </button>
+          <div class="popup-container" id="popup-container"></div>
+        </div>
+
+        <!-- Level 9: Vim AI Chat Bar -->
+        <div class="ai-chat-overlay hidden" id="ai-chat-overlay">
+          <div class="ai-log" id="ai-log"></div>
+          <form class="ai-input-row" id="ai-form">
+            <span class="ai-prompt">Vim-AI &gt;</span>
+            <input
+              type="text"
+              id="ai-input"
+              class="ai-input"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="输入理由说服 Vim 放你走..."
+            />
+            <button type="submit" class="term-btn primary" id="ai-send-btn">发送</button>
+          </form>
+        </div>
+
+        <!-- Level Clear Banner inside terminal -->
+        <div class="level-clear-overlay hidden" id="level-clear-overlay">
+          <div class="clear-card">
+            <div class="clear-badge" id="clear-badge">ESCAPED!</div>
+            <h2 class="clear-title" id="clear-title">成功逃离本关！</h2>
+            <p class="clear-quip" id="clear-quip"></p>
+            <div class="clear-achievement hidden" id="clear-achievement"></div>
+            <button class="term-btn success big" id="btn-next-level">进入下一关 → [Enter]</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level 10: Physical Power Cord & Wall Socket -->
+    <div class="power-rig hidden" id="power-rig">
+      <div class="power-instruction" id="power-instruction">
+        ⚡ 物理法则生效中：按住并向右拔出电源插头！
+      </div>
+      <div class="power-scene" id="power-scene">
+        <svg class="cord-svg" id="cord-svg" viewBox="0 0 420 120" preserveAspectRatio="none">
+          <path id="cord-path" d="M 0 60 C 80 60, 140 60, 210 60" stroke="#181b24" stroke-width="10" fill="none" stroke-linecap="round"/>
+          <path id="cord-highlight" d="M 0 58 C 80 58, 140 58, 210 58" stroke="#363d52" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+
+        <div class="wall-socket" id="wall-socket">
+          <div class="socket-led" id="socket-led"></div>
+          <div class="socket-holes">
+            <span class="hole"></span>
+            <span class="hole"></span>
+          </div>
+          <div class="socket-label">220V AC</div>
+        </div>
+
+        <div class="power-plug" id="power-plug" title="拖住向右拔出！">
+          <div class="plug-prongs">
+            <span class="prong"></span>
+            <span class="prong"></span>
+          </div>
+          <div class="plug-body">
+            <span class="plug-grip"></span>
+            <span class="plug-grip"></span>
+            <span class="plug-grip"></span>
+          </div>
+          <span class="plug-hint" id="plug-hint">拖拽拔出 ➔</span>
+        </div>
+
+        <div class="spark-layer" id="spark-layer"></div>
+      </div>
+      <div class="power-meter-wrap">
+        <div class="power-meter-bar" id="power-meter-bar"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Quick Keys Helper Bar (Great for Touch / Quick Reference) -->
+  <footer class="quick-bar" id="quick-bar">
+    <div class="quick-keys" id="quick-keys">
+      <button class="qkey" data-key="Escape">Esc</button>
+      <button class="qkey" data-key=":">:</button>
+      <button class="qkey" data-key="Control+z">Ctrl+Z</button>
+      <button class="qkey" data-key="Enter">Enter ↵</button>
+      <button class="qkey" data-key="Backspace">⌫</button>
+    </div>
+    <div class="footer-note" id="footer-note">
+      键盘直接输入即可游玩 · 支持真实 Vim 快捷键
+    </div>
+  </footer>
+
+  <!-- Toast Notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Final Victory Certificate Modal -->
+  <div class="victory-backdrop hidden" id="victory-backdrop">
+    <div class="victory-card">
+      <div class="victory-ribbon">🏆 CERTIFIED VIM SURVIVOR</div>
+      <h2 class="victory-heading" id="victory-heading">你居然活着退出了 Vim！</h2>
+      <p class="victory-sub" id="victory-sub">世界上有两种程序员：一种还在 Vim 里，另一种拔了电源。</p>
+
+      <div class="cert-grid">
+        <div class="cert-item">
+          <span class="cert-k" data-i18n="certTime">总耗时</span>
+          <span class="cert-v" id="cert-time">00:00</span>
+        </div>
+        <div class="cert-item">
+          <span class="cert-k" data-i18n="certAttempts">退出尝试</span>
+          <span class="cert-v" id="cert-attempts">0</span>
+        </div>
+        <div class="cert-item">
+          <span class="cert-k" data-i18n="certHints">求助次数</span>
+          <span class="cert-v" id="cert-hints">0</span>
+        </div>
+        <div class="cert-item">
+          <span class="cert-k" data-i18n="certRank">最终称号</span>
+          <span class="cert-v rank" id="cert-rank">Root 逃生专家</span>
+        </div>
+      </div>
+
+      <div class="cert-achievements" id="cert-achievements"></div>
+
+      <pre class="share-preview" id="share-preview"></pre>
+
+      <div class="victory-actions">
+        <button class="term-btn success big" id="btn-copy-share">📋 复制战绩发到社区</button>
+        <button class="term-btn primary big" id="btn-replay">🔄 再挑战一次</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
